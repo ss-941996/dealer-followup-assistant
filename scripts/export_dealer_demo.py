@@ -23,7 +23,7 @@ CREATE TABLE orders (
     order_number TEXT NOT NULL,
     currency TEXT NOT NULL,
     territory TEXT NOT NULL,
-    usd_profit_units INTEGER,
+    profit_units INTEGER NOT NULL,
     PRIMARY KEY (dealer_id, order_date, order_number, currency, territory)
 ) WITHOUT ROWID;
 CREATE TABLE account_matches (
@@ -39,14 +39,22 @@ ORDERS = """
 SELECT f.ResellerKey, CONVERT(char(10), CAST(f.OrderDate AS date), 23),
        f.SalesOrderNumber, COALESCE(c.CurrencyAlternateKey, ''),
        COALESCE(t.SalesTerritoryRegion, ''),
-       SUM(CASE WHEN c.CurrencyAlternateKey = 'USD'
-                THEN CONVERT(bigint, (f.SalesAmount - f.TotalProductCost) * 10000)
-           END)
+       CONVERT(bigint, ROUND(SUM(f.SalesAmount - f.TotalProductCost)
+               / CONVERT(decimal(18, 12), x.EndOfDayRate) * 10000, 0))
 FROM dbo.FactResellerSales AS f
 LEFT JOIN dbo.DimCurrency AS c ON c.CurrencyKey = f.CurrencyKey
 LEFT JOIN dbo.DimSalesTerritory AS t ON t.SalesTerritoryKey = f.SalesTerritoryKey
+JOIN dbo.FactCurrencyRate AS x ON x.CurrencyKey = f.CurrencyKey AND x.DateKey = f.OrderDateKey
 GROUP BY f.ResellerKey, CAST(f.OrderDate AS date), f.SalesOrderNumber,
-         c.CurrencyAlternateKey, t.SalesTerritoryRegion
+         c.CurrencyAlternateKey, t.SalesTerritoryRegion, x.EndOfDayRate
+"""
+
+INVALID_FINANCIAL_LINES = """
+SELECT COUNT_BIG(*) FROM dbo.FactResellerSales AS f
+LEFT JOIN dbo.DimCurrency AS c ON c.CurrencyKey = f.CurrencyKey
+LEFT JOIN dbo.FactCurrencyRate AS x ON x.CurrencyKey = f.CurrencyKey AND x.DateKey = f.OrderDateKey
+WHERE NULLIF(TRIM(c.CurrencyAlternateKey), '') IS NULL OR x.EndOfDayRate IS NULL
+   OR x.EndOfDayRate <= 0 OR f.SalesAmount IS NULL OR f.TotalProductCost IS NULL
 """
 
 # Compare contact fields in SQL Server and export only the resulting flags.
@@ -98,6 +106,8 @@ def export(server: str, output: Path, driver: str):
             target.executescript(SCHEMA)
             with closing(pyodbc.connect(connection_string, timeout=5)) as source, target:
                 cursor = source.cursor()
+                if cursor.execute(INVALID_FINANCIAL_LINES).fetchone()[0]:
+                    raise RuntimeError("Order lines have missing financial inputs or invalid exchange rates")
                 for table, query, width in queries:
                     placeholders = ", ".join("?" for _ in range(width))
                     rows = cursor.execute(query).fetchall()

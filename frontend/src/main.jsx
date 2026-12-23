@@ -47,7 +47,7 @@ function App() {
       </header>
       <nav aria-label="Dashboard views">
         <button type="button" aria-pressed={view === "queue"} onClick={() => setView("queue")}>Follow-up queue</button>
-        <button type="button" aria-pressed={view === "trends"} onClick={() => showTrends(dealerID ?? 686)}>Trends &amp; Impact</button>
+        <button type="button" aria-pressed={view === "trends"} onClick={() => showTrends(dealerID ?? 686)}>Dealer trends</button>
       </nav>
       {view === "queue"
         ? <DealerQueue useApi={useApi} dealerID={dealerID} onSelectDealer={setDealerID} onViewTrends={showTrends} />

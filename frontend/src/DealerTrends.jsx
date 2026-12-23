@@ -1,11 +1,8 @@
 import React, { useMemo, useState } from "react";
 import DealerPicker from "./DealerPicker.jsx";
+import DealerProfit from "./DealerProfit.jsx";
 import TrendChart from "./TrendChart.jsx";
 
-const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const signedCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", signDisplay: "exceptZero" });
-const money = (units) => currency.format(units / 10000);
-const movement = (units) => signedCurrency.format(units / 10000);
 const orderSeries = [{ key: "count", label: "Orders", color: "#245c53" }];
 const cadenceSeries = [
   { key: "days_since_order", label: "Days since last order", color: "#245c53" },
@@ -92,68 +89,13 @@ function Cadence({ data }) {
   );
 }
 
-function ProfitImpact({ useApi, dealer, onSelectDealer }) {
-  const { data, error } = useApi("/api/dealer-impact");
-  const [sort, setSort] = useState("declines");
-  if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p role="status">Loading USD gross profit…</p>;
-  const ranked = sort === "declines" ? data.dealers : [...data.dealers].sort(
-    (a, b) => b.change_units - a.change_units || a.dealer_id - b.dealer_id
-  );
-  const selectedImpact = data.dealers.find((row) => row.dealer_id === dealer?.DealerID);
-  return (
-    <section className="panel trend-panel" aria-labelledby="impact-heading">
-      <h2 id="impact-heading">USD gross profit by dealer</h2>
-      <p className="coverage">
-        {data.current.start} to {data.current.end} compared with {data.prior_year.start} to {data.prior_year.end}. Both windows cover 90 calendar days.
-      </p>
-      {data.partial_history && <p role="status">The earlier comparison window starts before the first order in the snapshot.</p>}
-      {dealer && (
-        <div className="selected-impact">
-          <h3>{dealer.Dealer}</h3>
-          {selectedImpact ? (
-            <p>{money(selectedImpact.current_units)} in the latest 90 days · {money(selectedImpact.previous_units)} a year earlier · {movement(selectedImpact.change_units)} change</p>
-          ) : <p>No USD gross profit recorded in either comparison window.</p>}
-        </div>
-      )}
-      <h3>All dealers</h3>
-      <div className="metrics impact-metrics">
-        <div className="metric"><span>Latest 90 days</span><strong>{money(data.totals.current_units)}</strong></div>
-        <div className="metric"><span>Prior-year 90 days</span><strong>{money(data.totals.previous_units)}</strong></div>
-        <div className="metric"><span>Total change</span><strong className={data.totals.change_units < 0 ? "decline" : "gain"}>
-          {movement(data.totals.change_units)}
-        </strong></div>
-      </div>
-      <label className="trend-filter">
-        Rank by
-        <select value={sort} onChange={(event) => setSort(event.target.value)}>
-          <option value="declines">Largest declines first</option>
-          <option value="gains">Largest gains first</option>
-        </select>
-      </label>
-      <div className="table-scroll">
-        <table>
-          <thead><tr><th scope="col">Dealer</th><th scope="col">Latest 90 days</th><th scope="col">Prior-year 90 days</th><th scope="col">Change</th></tr></thead>
-          <tbody>{ranked.map((dealer) => (
-            <tr key={dealer.dealer_id}>
-              <th scope="row"><button type="button" className="table-link" aria-current={dealer.dealer_id === selectedImpact?.dealer_id ? "true" : undefined} onClick={() => onSelectDealer(dealer.dealer_id)}>{dealer.name}</button></th>
-              <td>{money(dealer.current_units)}</td><td>{money(dealer.previous_units)}</td>
-              <td className={dealer.change_units < 0 ? "decline" : dealer.change_units > 0 ? "gain" : ""}>{movement(dealer.change_units)}</td>
-            </tr>
-          ))}</tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
 export default function DealerTrends({ useApi, dealerID, onSelectDealer }) {
   const { data: queue, error: queueError } = useApi("/api/dealer-queue");
   const { data, error } = useApi(`/api/dealers/${dealerID}/trends`);
   const dealers = useMemo(() => [...(queue?.dealers ?? [])].sort(
     (a, b) => a.Dealer.localeCompare(b.Dealer) || a.DealerID - b.DealerID
   ), [queue]);
-  const selectedDealer = dealers.find((dealer) => dealer.DealerID === dealerID);
+  const selected = dealers.find((dealer) => dealer.DealerID === dealerID);
   return (
     <>
       <div className="queue-filters">
@@ -170,7 +112,7 @@ export default function DealerTrends({ useApi, dealerID, onSelectDealer }) {
           </div>
         </>
       )}
-      <ProfitImpact useApi={useApi} dealer={selectedDealer} onSelectDealer={(id) => {
+      <DealerProfit useApi={useApi} dealer={selected} onSelectDealer={(id) => {
         onSelectDealer(id);
         window.scrollTo({ top: 0 });
       }} />

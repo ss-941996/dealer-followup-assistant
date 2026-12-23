@@ -96,10 +96,19 @@ button[aria-pressed="true"] { background: #245c53; color: white; border-color: #
 .chart-reading input { width: 100%; box-sizing: border-box; padding: 0; accent-color: #245c53; }
 .chart-reading p { min-height: 2.4em; }
 .order-history-table { max-height: 16rem; }
-.impact-metrics { margin-bottom: 1rem; }
-.selected-impact { margin: 1rem 0; padding: .8rem 1rem; border-radius: .4rem; background: #edf4f1; }
-#impact-heading ~ h3, .selected-impact h3 { margin: 0 0 .45rem; font-size: 1rem; }
-.selected-impact p { margin: 0; }
 .table-link[aria-current="true"] { font-weight: 700; }
-.decline { color: #972b27; }
-.gain { color: #24644d; }
+.profit-chart { margin: 1.25rem 0; }
+.profit-chart figcaption { font-weight: 650; }
+.profit-chart ul { display: grid; gap: .55rem; margin: .6rem 0 0; padding: 0; list-style: none; }
+.profit-chart li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4rem, 2fr) minmax(6.75rem, auto);
+  gap: .5rem;
+  align-items: center;
+  font-size: .85rem;
+}
+.profit-chart strong { justify-self: end; font-variant-numeric: tabular-nums; }
+.profit-axis { position: relative; height: .85rem; background: linear-gradient(90deg, transparent 49.75%, #a8b7b3 49.75% 50.25%, transparent 50.25%); }
+.profit-axis span { position: absolute; height: 100%; }
+.profit-axis .decline { right: 50%; background: #972b27; }
+.profit-axis .gain { left: 50%; background: #24644d; }

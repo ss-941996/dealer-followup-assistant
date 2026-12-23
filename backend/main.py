@@ -9,7 +9,8 @@ from pydantic import BaseModel, Field
 
 from backend.dealer_data import dealer_activity_example, dealer_evidence, dealer_queue
 from backend.dealer_draft import generate_dealer_draft
-from backend.dealer_trends import dealer_impact, dealer_trends
+from backend.dealer_profit import dealer_profit
+from backend.dealer_trends import dealer_trends
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
@@ -19,7 +20,7 @@ app.get("/api/dealer-queue")(dealer_queue)
 app.get("/api/dealer-activity-example")(dealer_activity_example)
 app.get("/api/dealers/{dealer_id}/evidence")(dealer_evidence)
 app.get("/api/dealers/{dealer_id}/trends")(dealer_trends)
-app.get("/api/dealer-impact")(dealer_impact)
+app.get("/api/dealer-profit")(dealer_profit)
 
 
 class DraftRequest(BaseModel):

@@ -7,8 +7,8 @@ The bundled SQLite database comes from these AdventureWorks source reports:
 
 - `sql/01_dealer_activity_check.sql` compares USD-only and all-currency orders
   for Finished Parts Shop and returns the order numbers as evidence.
-- `sql/02_dealer_reorder_cadence.sql` calculates the snapshot, dealer statuses,
-  reorder gaps and prior USD gross profit.
+- `sql/02_dealer_reorder_cadence.sql` calculates the snapshot, dealer statuses
+  and reorder gaps.
 
 Open the dashboard and choose **Open Finished Parts Shop**, then **Show orders
 across currencies**. Open any dealer to see its order activity by
@@ -24,7 +24,7 @@ flowchart TD
     C -->|Yes| D["Still active<br/>Show the orders and where they appeared"]
     C -->|No| E{"Does another dealer record share<br/>a phone number or address?"}
     E -->|Possible match| F["Possible account change<br/>Show both records for a human to confirm"]
-    E -->|No match found| G["No recent orders found<br/>Prioritize follow-up using past gross profit"]
+    E -->|No match found| G["No recent orders found<br/>Prioritize follow-up by days overdue"]
     D --> H["AI drafts a summary based on the evidence"]
     F --> H
     G --> H
@@ -41,7 +41,7 @@ show where the orders appeared. A self-join on distinct reseller records
 checks normalized phone numbers and addresses. A shared value gives Sales a
 lead to verify before confirming an account change.
 
-## Trends & Impact
+## Dealer trends
 
 Open the second dashboard view or choose **View dealer trends** from a queue
 entry. The order chart counts distinct order numbers per month, adds zero-order
@@ -49,11 +49,15 @@ months, and lets you filter the chart and order list by currency. The cadence
 chart always uses all currencies. It runs the queue rule for each historical
 day and marks when the dealer first crosses the threshold for each overdue spell.
 
-The USD profit table compares the latest 90 calendar days in the snapshot with
-90 days ending on the equivalent date a year earlier. The ranking includes
-dealers with USD profit records in either window. Dealer contributions
-reconcile to the total using integer ten-thousandths of a dollar. Click a dealer
-in the ranking to inspect their activity and cadence.
+The gross profit ranking compares the latest 90 calendar days with 90 days
+ending on the equivalent date last year. It groups orders by their recorded
+currency. The exporter computes sales less product cost in source USD, then
+divides each order's profit by its currency's end-of-day rate on the order date,
+following the [AdventureWorks conversion example](https://learn.microsoft.com/en-us/analysis-services/tabular-models/calculation-groups#dynamic-format-strings).
+The SQLite snapshot uses the sample's rates and stores amounts to four decimal
+places. Each currency reconciles separately. The sum of the dealer changes
+equals the difference between the two period totals. The chart shows the six
+largest movements by absolute size, with declines to the left of zero.
 
 ### Generate a follow-up draft
 
@@ -87,9 +91,9 @@ Use `docker compose logs app` to see startup errors, and
 ## Demo data
 
 `data/dealer-demo.sqlite3` holds dealer names and IDs, dated order records with
-currency and territory, USD gross profit at the order level, and the IDs and
+currency and territory, gross profit in the order currency, and the IDs and
 flags for possible account matches. Profit is stored as integer ten-thousandths
-of a dollar. The snapshot contains no raw phone numbers or street addresses.
+of the currency unit. The snapshot contains no raw phone numbers or street addresses.
 
 The source is Microsoft's AdventureWorksDW2022 sample. The archived reports in
 `sql/` can be used to compare results with SQL Server. The app runs

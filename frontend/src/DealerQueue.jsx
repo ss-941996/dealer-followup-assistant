@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import DealerReview from "./DealerReview";
 
 const days = (value) => value == null ? "—" : `${value} days`;
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 function ExampleOrders({ useApi }) {
   const { data, error } = useApi("/api/dealer-activity-example");
@@ -72,7 +71,6 @@ export default function DealerQueue({ useApi, dealerID, onSelectDealer, onViewTr
   const { data, error } = useApi("/api/dealer-queue");
   const [status, setStatus] = useState("Overdue for follow-up");
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("overdue");
   if (error) return <p role="alert">{error}</p>;
   if (!data) return <p role="status">Calculating reorder cadence…</p>;
 
@@ -81,9 +79,6 @@ export default function DealerQueue({ useApi, dealerID, onSelectDealer, onViewTr
     (!status || dealer.ActivityStatus === status)
     && (dealer.Dealer.toLowerCase().includes(term) || String(dealer.DealerID).includes(term)),
   );
-  if (sort === "profit") {
-    visible.sort((a, b) => (b.PriorUSDGrossProfit ?? -Infinity) - (a.PriorUSDGrossProfit ?? -Infinity));
-  }
   const selected = data.dealers.find((dealer) => dealer.DealerID === dealerID);
 
   return (
@@ -106,12 +101,6 @@ export default function DealerQueue({ useApi, dealerID, onSelectDealer, onViewTr
         <label>Dealer name or ID
           <input value={search} onChange={(event) => setSearch(event.target.value)} />
         </label>
-        <label>Sort by
-          <select value={sort} onChange={(event) => setSort(event.target.value)}>
-            <option value="overdue">Days past threshold</option>
-            <option value="profit">Prior USD gross profit</option>
-          </select>
-        </label>
         <button type="button" onClick={() => { setStatus(""); setSearch("Finished Parts Shop"); onSelectDealer(686); }}>
           Open Finished Parts Shop
         </button>
@@ -119,18 +108,16 @@ export default function DealerQueue({ useApi, dealerID, onSelectDealer, onViewTr
       {selected && <DealerEvidence key={selected.DealerID} dealer={selected} settings={data.settings} useApi={useApi} onViewTrends={onViewTrends} />}
       <section className="panel">
         <h2>Dealer queue ({visible.length})</h2>
-        <p className="coverage">Gross profit uses only USD orders in the 365 days ending on each dealer’s last observed order.</p>
         {visible.length === 0 ? <p>No dealers match these filters.</p> : (
           <div className="table-scroll">
             <table>
-              <thead><tr><th scope="col">Dealer</th><th scope="col">Status</th><th scope="col">Last order</th><th scope="col">Days past threshold</th><th scope="col">Prior USD gross profit</th></tr></thead>
+              <thead><tr><th scope="col">Dealer</th><th scope="col">Status</th><th scope="col">Last order</th><th scope="col">Days past threshold</th></tr></thead>
               <tbody>{visible.map((dealer) => (
                 <tr key={dealer.DealerID}>
                   <th scope="row"><button type="button" className="table-link" aria-current={dealer.DealerID === dealerID ? "true" : undefined} onClick={() => onSelectDealer(dealer.DealerID)}>{dealer.Dealer}</button></th>
                   <td>{dealer.ActivityStatus}</td>
                   <td>{dealer.LastOrderDate ?? "—"}</td>
                   <td>{dealer.DaysPastThreshold ?? "—"}</td>
-                  <td>{dealer.PriorUSDGrossProfit == null ? "—" : usd.format(dealer.PriorUSDGrossProfit)}</td>
                 </tr>
               ))}</tbody>
             </table>

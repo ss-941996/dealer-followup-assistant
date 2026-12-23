@@ -49,14 +49,6 @@ thresholds AS (
     SELECT DealerID, Dealer, LastOrderDate, DaysSinceOrder, ObservedGaps, MedianGapDays,
            CAST(raw_threshold AS INTEGER) + (raw_threshold > CAST(raw_threshold AS INTEGER)) AS AlertAfterDays
     FROM metrics
-),
-profit AS (
-    SELECT h.dealer_id, SUM(o.usd_profit_units) / 10000.0 AS prior_usd_gross_profit
-    FROM history AS h
-    JOIN orders AS o ON o.dealer_id = h.dealer_id
-    WHERE o.currency = 'USD'
-      AND o.order_date BETWEEN DATE(h.last_order, '-364 days') AND h.last_order
-    GROUP BY h.dealer_id
 )
 SELECT t.*,
        CASE
@@ -65,8 +57,6 @@ SELECT t.*,
            WHEN DaysSinceOrder > AlertAfterDays THEN 'Overdue for follow-up'
            ELSE 'Within reorder window'
        END AS ActivityStatus,
-       CASE WHEN DaysSinceOrder > AlertAfterDays THEN DaysSinceOrder - AlertAfterDays END AS DaysPastThreshold,
-       p.prior_usd_gross_profit AS PriorUSDGrossProfit
+       CASE WHEN DaysSinceOrder > AlertAfterDays THEN DaysSinceOrder - AlertAfterDays END AS DaysPastThreshold
 FROM thresholds AS t
-LEFT JOIN profit AS p ON p.dealer_id = t.DealerID
 ORDER BY DaysPastThreshold DESC, DealerID
