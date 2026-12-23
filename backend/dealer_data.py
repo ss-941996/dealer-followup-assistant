@@ -27,26 +27,37 @@ def snapshot():
         raise HTTPException(503, "Could not read the bundled dealer database.") from exc
 
 
+def years_earlier(day: date, years: int) -> date:
+    year = day.year - years
+    return day.replace(year=year, day=min(day.day, monthrange(year, day.month)[1]))
+
+
+def snapshot_cutoff(db: sqlite3.Connection) -> date:
+    return date.fromisoformat(db.execute("SELECT MAX(order_date) FROM orders").fetchone()[0])
+
+
+def cadence_settings(cutoff: date) -> dict:
+    return {
+        "AsOfDate": cutoff.isoformat(),
+        "HistoryStart": years_earlier(cutoff, 2).isoformat(),
+        "MinimumGaps": 3,
+        "MinimumGraceDays": 30,
+        "GapMultiplier": 1.5,
+    }
+
+
+def cadence_rows(db: sqlite3.Connection, settings: dict, dealer_id: int | None = None):
+    return db.execute(QUEUE_SQL, dict(
+        as_of=settings["AsOfDate"], history_start=settings["HistoryStart"],
+        minimum_gaps=settings["MinimumGaps"], grace_days=settings["MinimumGraceDays"],
+        multiplier=settings["GapMultiplier"], dealer_id=dealer_id,
+    ))
+
+
 def dealer_queue():
     with snapshot() as db:
-        cutoff = date.fromisoformat(db.execute("SELECT MAX(order_date) FROM orders").fetchone()[0])
-        first_year = cutoff.year - 2
-        history_start = cutoff.replace(
-            year=first_year, day=min(cutoff.day, monthrange(first_year, cutoff.month)[1])
-        )
-        settings = {
-            "AsOfDate": cutoff.isoformat(),
-            "HistoryStart": history_start.isoformat(),
-            "MinimumGaps": 3,
-            "MinimumGraceDays": 30,
-            "GapMultiplier": 1.5,
-        }
-        parameters = dict(
-            as_of=settings["AsOfDate"], history_start=settings["HistoryStart"],
-            minimum_gaps=settings["MinimumGaps"], grace_days=settings["MinimumGraceDays"],
-            multiplier=settings["GapMultiplier"],
-        )
-        dealers = [dict(row) for row in db.execute(QUEUE_SQL, parameters)]
+        settings = cadence_settings(snapshot_cutoff(db))
+        dealers = [dict(row) for row in cadence_rows(db, settings)]
     counts = Counter(dealer["ActivityStatus"] for dealer in dealers)
     return {
         "settings": settings,

@@ -41,11 +41,25 @@ show where the orders appeared. A self-join on distinct reseller records
 checks normalized phone numbers and addresses. A shared value gives Sales a
 lead to verify before confirming an account change.
 
+## Trends & Impact
+
+Open the second dashboard view or choose **View dealer trends** from a queue
+entry. The order chart counts distinct order numbers per month, adds zero-order
+months, and lets you filter the chart and order list by currency. The cadence
+chart always uses all currencies. It runs the queue rule for each historical
+day and marks when the dealer first crosses the threshold for each overdue spell.
+
+The USD profit table compares the latest 90 calendar days in the snapshot with
+90 days ending on the equivalent date a year earlier. The ranking includes
+dealers with USD profit records in either window. Dealer contributions
+reconcile to the total using integer ten-thousandths of a dollar. Click a dealer
+in the ranking to inspect their activity and cadence.
+
 ### Generate a follow-up draft
 
 Put `OPENAI_API_KEY=your_key` in the root `.env` and restart FastAPI.
 `OPENAI_MODEL` is optional and defaults to `gpt-5.4-mini`. Git ignores the
-root `.env`. The API reads evidence from SQL Server and sends the selected
+root `.env`. The API reads evidence from SQLite and sends the selected
 dealer's figures, possible match indicators and any verified reviewer notes
 when you click **Generate draft**. Raw phone and address fields stay in SQL
 Server. Review the draft against the evidence, edit the summary as needed, and
@@ -111,6 +125,6 @@ and exports the match flags and dealer IDs. The backup remains a local source fi
 
 ## Next steps
 
-- Replay historical orders by date and check how the queue changes after each refresh.
+- Add a shared as-of date to replay orders across the queue and the trends view.
 - Test held-back cases covering currency changes, possible account changes, and dealers who stop ordering.
 - Measure draft factual accuracy and time to an acceptable follow-up note.

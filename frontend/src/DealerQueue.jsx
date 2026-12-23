@@ -34,7 +34,7 @@ function ExampleOrders({ useApi }) {
   );
 }
 
-function DealerEvidence({ dealer, settings, useApi }) {
+function DealerEvidence({ dealer, settings, useApi, onViewTrends }) {
   const [showExample, setShowExample] = useState(false);
   return (
     <section className="panel evidence" aria-labelledby="dealer-evidence">
@@ -54,6 +54,7 @@ function DealerEvidence({ dealer, settings, useApi }) {
         <p>We need at least {settings.MinimumGaps} recorded gaps between buying dates to set a threshold.</p>
       )}
       {dealer.DaysPastThreshold != null && <p>Reason for inactivity is unknown. Follow up with the dealer.</p>}
+      <button type="button" onClick={() => onViewTrends(dealer.DealerID)}>View dealer trends</button>
       {dealer.DealerID === 686 && (
         <>
           <button type="button" aria-expanded={showExample} onClick={() => setShowExample(!showExample)}>
@@ -67,12 +68,11 @@ function DealerEvidence({ dealer, settings, useApi }) {
   );
 }
 
-export default function DealerQueue({ useApi }) {
+export default function DealerQueue({ useApi, dealerID, onSelectDealer, onViewTrends }) {
   const { data, error } = useApi("/api/dealer-queue");
   const [status, setStatus] = useState("Overdue for follow-up");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("overdue");
-  const [selectedID, setSelectedID] = useState(null);
   if (error) return <p role="alert">{error}</p>;
   if (!data) return <p role="status">Calculating reorder cadence…</p>;
 
@@ -84,7 +84,7 @@ export default function DealerQueue({ useApi }) {
   if (sort === "profit") {
     visible.sort((a, b) => (b.PriorUSDGrossProfit ?? -Infinity) - (a.PriorUSDGrossProfit ?? -Infinity));
   }
-  const selected = data.dealers.find((dealer) => dealer.DealerID === selectedID);
+  const selected = data.dealers.find((dealer) => dealer.DealerID === dealerID);
 
   return (
     <>
@@ -112,11 +112,11 @@ export default function DealerQueue({ useApi }) {
             <option value="profit">Prior USD gross profit</option>
           </select>
         </label>
-        <button type="button" onClick={() => { setStatus(""); setSearch("Finished Parts Shop"); setSelectedID(686); }}>
+        <button type="button" onClick={() => { setStatus(""); setSearch("Finished Parts Shop"); onSelectDealer(686); }}>
           Open Finished Parts Shop
         </button>
       </div>
-      {selected && <DealerEvidence key={selected.DealerID} dealer={selected} settings={data.settings} useApi={useApi} />}
+      {selected && <DealerEvidence key={selected.DealerID} dealer={selected} settings={data.settings} useApi={useApi} onViewTrends={onViewTrends} />}
       <section className="panel">
         <h2>Dealer queue ({visible.length})</h2>
         <p className="coverage">Gross profit uses only USD orders in the 365 days ending on each dealer’s last observed order.</p>
@@ -126,7 +126,7 @@ export default function DealerQueue({ useApi }) {
               <thead><tr><th scope="col">Dealer</th><th scope="col">Status</th><th scope="col">Last order</th><th scope="col">Days past threshold</th><th scope="col">Prior USD gross profit</th></tr></thead>
               <tbody>{visible.map((dealer) => (
                 <tr key={dealer.DealerID}>
-                  <th scope="row"><button type="button" className="table-link" onClick={() => setSelectedID(dealer.DealerID)}>{dealer.Dealer}</button></th>
+                  <th scope="row"><button type="button" className="table-link" aria-current={dealer.DealerID === dealerID ? "true" : undefined} onClick={() => onSelectDealer(dealer.DealerID)}>{dealer.Dealer}</button></th>
                   <td>{dealer.ActivityStatus}</td>
                   <td>{dealer.LastOrderDate ?? "—"}</td>
                   <td>{dealer.DaysPastThreshold ?? "—"}</td>

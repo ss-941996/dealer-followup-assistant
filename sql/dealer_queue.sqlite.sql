@@ -1,12 +1,15 @@
-WITH history AS (
+WITH selected AS (
+    SELECT dealer_id, name FROM dealers WHERE :dealer_id IS NULL OR dealer_id = :dealer_id
+),
+history AS (
     SELECT dealer_id, MAX(order_date) AS last_order
-    FROM orders
+    FROM selected JOIN orders USING (dealer_id)
     WHERE order_date <= :as_of
     GROUP BY dealer_id
 ),
 order_days AS (
     SELECT DISTINCT dealer_id, order_date
-    FROM orders
+    FROM selected JOIN orders USING (dealer_id)
     WHERE order_date BETWEEN :history_start AND :as_of
 ),
 previous_orders AS (
@@ -38,7 +41,7 @@ metrics AS (
            CASE WHEN c.observed_gaps >= :minimum_gaps THEN
                MAX(c.median_gap + :grace_days, c.median_gap * :multiplier)
            END AS raw_threshold
-    FROM dealers AS d
+    FROM selected AS d
     LEFT JOIN history AS h USING (dealer_id)
     LEFT JOIN cadence AS c USING (dealer_id)
 ),
