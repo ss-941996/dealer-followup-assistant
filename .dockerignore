@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!backend/
+!backend/*.py
+!backend/requirements.txt
+!frontend/
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/vite.config.js
+!frontend/src/
+!frontend/src/**
+!sql/
+!sql/dealer_queue.sqlite.sql
+!data/
+!data/dealer-demo.sqlite3
+!data/ADVENTUREWORKS-LICENSE.txt

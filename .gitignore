@@ -1,0 +1,12 @@
+.venv/
+/.env
+*.bak
+node_modules/
+frontend/dist/
+__pycache__/
+*.py[cod]
+.streamlit/secrets.toml
+data/*
+!data/.gitkeep
+!data/dealer-demo.sqlite3
+!data/ADVENTUREWORKS-LICENSE.txt

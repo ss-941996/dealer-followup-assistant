@@ -1,0 +1,9 @@
+services:
+  app:
+    image: dealer-follow-up-assistant:local
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "127.0.0.1:8000:8000"
