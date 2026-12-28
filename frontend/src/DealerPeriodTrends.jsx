@@ -292,6 +292,8 @@ function OverallTrends({ useApi, dealerId, onInspectDealer }) {
   const comparable = prior >= first;
   const { contributions, totals } = contributionTotals(data.rows, currency, period, comparable ? prior : null);
   const money = (units) => formatMoney(units, currency);
+  const grossResult = (units) => money(Math.abs(units)) + (units < 0 ? " gross loss" : " gross profit");
+  const profitChange = totals.current - totals.prior;
 
   return (
     <>
@@ -329,10 +331,10 @@ function OverallTrends({ useApi, dealerId, onInspectDealer }) {
         <p role="status">A period at the edge of this snapshot may be incomplete ({data.coverage.first_order} to {data.coverage.last_order}).</p>
       )}
         <dl className="profile-facts trend-scope">
-          <div><dt>{label(period)}</dt><dd>{money(totals.current)} gross profit · {totals.orders} orders</dd></div>
+          <div><dt>{label(period)}</dt><dd>{grossResult(totals.current)} · {totals.orders} orders</dd></div>
           {comparable ? <>
-            <div><dt>{label(prior)}</dt><dd>{money(totals.prior)} gross profit · {totals.priorOrders} orders</dd></div>
-            <div><dt>Gross profit change</dt><dd>{money(totals.current - totals.prior)}</dd></div>
+            <div><dt>{label(prior)}</dt><dd>{grossResult(totals.prior)} · {totals.priorOrders} orders</dd></div>
+            <div><dt>Difference vs. comparison period</dt><dd>{money(profitChange)}</dd></div>
           </> : <div><dt>Comparison</dt><dd>No prior period in the snapshot</dd></div>}
         </dl>
         <div className="details">
