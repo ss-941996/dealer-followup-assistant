@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import DealerQueue from "./DealerQueue.jsx";
 import DealerTrends from "./DealerTrends.jsx";
+import MonthlyProfitReview from "./MonthlyProfitReview.jsx";
 import "./style.css";
 
 async function get(path, signal) {
@@ -32,7 +33,7 @@ function useApi(path) {
 }
 
 function App() {
-  const [view, setView] = useState("queue");
+  const [view, setView] = useState("profit");
   const [dealerID, setDealerID] = useState(null);
   function showTrends(id) {
     setDealerID(id);
@@ -43,15 +44,16 @@ function App() {
     <main>
       <header>
         <p className="source">AdventureWorksDW2022 · Reseller sales</p>
-        <h1>Dealer Follow-up</h1>
+        <h1>Monthly Gross Profit Review</h1>
       </header>
       <nav aria-label="Dashboard views">
+        <button type="button" aria-pressed={view === "profit"} onClick={() => setView("profit")}>Monthly review</button>
         <button type="button" aria-pressed={view === "queue"} onClick={() => setView("queue")}>Follow-up queue</button>
         <button type="button" aria-pressed={view === "trends"} onClick={() => showTrends(dealerID ?? 686)}>Dealer trends</button>
       </nav>
-      {view === "queue"
-        ? <DealerQueue useApi={useApi} dealerID={dealerID} onSelectDealer={setDealerID} onViewTrends={showTrends} />
-        : <DealerTrends useApi={useApi} dealerID={dealerID} onSelectDealer={setDealerID} />}
+      {view === "profit" && <MonthlyProfitReview useApi={useApi} />}
+      {view === "queue" && <DealerQueue useApi={useApi} dealerID={dealerID} onSelectDealer={setDealerID} onViewTrends={showTrends} />}
+      {view === "trends" && <DealerTrends useApi={useApi} dealerID={dealerID} onSelectDealer={setDealerID} />}
     </main>
   );
 }

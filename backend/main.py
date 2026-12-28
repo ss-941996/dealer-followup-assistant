@@ -11,10 +11,15 @@ from backend.dealer_data import dealer_activity_example, dealer_evidence, dealer
 from backend.dealer_draft import generate_dealer_draft
 from backend.dealer_profit import dealer_profit
 from backend.dealer_trends import dealer_trends
+from backend.monthly_profit import monthly_profit, monthly_profit_draft, monthly_profit_periods
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
-app = FastAPI(title="Dealer Follow-up")
+app = FastAPI(title="Monthly Gross Profit Review")
+
+app.get("/api/monthly-profit/periods")(monthly_profit_periods)
+app.get("/api/monthly-profit")(monthly_profit)
+app.post("/api/monthly-profit/draft")(monthly_profit_draft)
 
 app.get("/api/dealer-queue")(dealer_queue)
 app.get("/api/dealer-activity-example")(dealer_activity_example)

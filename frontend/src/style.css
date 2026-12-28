@@ -80,6 +80,10 @@ button[aria-pressed="true"] { background: #245c53; color: white; border-color: #
 .review-controls, .review-controls label { display: grid; gap: .5rem; }
 .review-controls button { justify-self: start; }
 .review-controls textarea { padding: .6rem; font: inherit; border: 1px solid #829d95; border-radius: .4rem; resize: vertical; }
+.review-controls .commentary-approval { display: flex; align-items: baseline; }
+.monthly-details > .panel { min-width: 0; }
+.monthly-details tfoot { font-weight: 700; }
+.monthly-orders h3 { font-size: 1rem; }
 .evidence > button + button { margin-left: .5rem; }
 .trends-grid { margin-bottom: 1rem; }
 .trend-panel { min-width: 0; }

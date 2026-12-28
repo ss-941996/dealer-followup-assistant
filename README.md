@@ -1,6 +1,31 @@
-# Dealer Follow-up
+# Monthly Gross Profit Review
 
-## FastAPI and React
+A Finance reviewer can compare monthly dealer gross profit with the same month
+last year, trace the difference to supporting orders, and approve commentary
+for their report. The app runs on the bundled AdventureWorks sample data.
+
+## Monthly review
+
+1. Pick a currency and reporting month. The app defaults to EUR and the latest
+   eligible month. A comparison needs recorded orders in both months, and the
+   first and last months in the snapshot are excluded to avoid partial periods.
+2. Compare the two gross profit totals and open a dealer's orders. The dealer
+   changes sum to the overall change. Amounts use the recorded order currency
+   and include all territories.
+3. Generate a commentary draft from the calculated totals and largest dealer
+   movements, or write your own. With no OpenAI key, the monthly review uses
+   a template filled with calculated figures. The data shows which dealers contributed to
+   a change. It does not establish a cause or include a budget comparison.
+4. Check the draft against the figures, edit it and approve it before copying.
+   The figures, order evidence and manual editor work without an OpenAI key.
+
+For a demo, start with **EUR, October 2013**. Gross profit moves from
+EUR 1,212.6964 in October 2012 to EUR -3,350.8861 in October 2013.
+Open a dealer row, check its contribution against the underlying orders,
+and review the commentary. Use the **Follow-up queue** to show how the same
+data supports a Commercial decision.
+
+## Dealer follow-up queue
 
 The follow-up queue asks which dealers have gone quiet and are worth contacting.
 The bundled SQLite database comes from these AdventureWorks source reports:
@@ -10,7 +35,7 @@ The bundled SQLite database comes from these AdventureWorks source reports:
 - `sql/02_dealer_reorder_cadence.sql` calculates the snapshot, dealer statuses
   and reorder gaps.
 
-Open the dashboard and choose **Open Finished Parts Shop**, then **Show orders
+Open **Follow-up queue** and choose **Open Finished Parts Shop**, then **Show orders
 across currencies**. Open any dealer to see its order activity by
 currency and territory. Overdue dealers and dealers with no observed orders
 also show possible matches based on shared contact details.
@@ -87,6 +112,13 @@ and evidence work immediately. To enable live drafts, add
 
 Use `docker compose logs app` to see startup errors, and
 `docker compose down` to stop the app.
+
+## Deploy on Railway
+
+Connect the GitHub repository as a Railway service. Railway uses the root
+`Dockerfile`, and the app listens on the port Railway supplies. Generate a
+public domain in the service's networking settings. The public demo works
+with the bundled data and the template draft without uploading a local `.env`.
 
 ## Demo data
 
