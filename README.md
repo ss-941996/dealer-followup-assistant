@@ -1,4 +1,4 @@
-# Dealer Finance Dashboard
+# Dealer Profit Review
 
 A local Finance demo for comparing dealer gross profit, tracing movements to
 recorded orders, and preparing commentary for human review. The app uses a
@@ -12,8 +12,8 @@ From the repository root, with Docker Desktop running in Linux container mode:
 docker compose up --build -d
 ```
 
-Open [the dashboard](http://127.0.0.1:8000) or
-[the API docs](http://127.0.0.1:8000/docs). The dashboard opens directly on
+Open [the platform](http://127.0.0.1:8000) or
+[the API docs](http://127.0.0.1:8000/docs). The platform opens directly on
 **Dealer Trends**. The sidebar lists **Dealer Trends**, **Gross Profit Review**,
 and **Dealer Library** in that order. All three tabs work without an OpenAI key.
 

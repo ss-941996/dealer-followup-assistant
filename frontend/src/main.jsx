@@ -53,15 +53,17 @@ function App() {
   const dealerId = /^[1-9]\d*$/.test(dealer ?? "") ? Number(dealer) : null;
   return (
     <div className="app-shell">
+      <header className="app-masthead">Dealer Profit Review</header>
       <aside className="app-sidebar">
-        <nav aria-label="Dashboard views">
-          {views.map((view) => <a key={view.route} href={"#" + view.route}
-            aria-current={active === view ? "page" : undefined}>{view.title}</a>)}
-        </nav>
+        <div className="sidebar-content">
+          <nav aria-label="Platform navigation">
+            {views.map((view) => <a key={view.route} href={"#" + view.route}
+              aria-current={active === view ? "page" : undefined}>{view.title}</a>)}
+          </nav>
+        </div>
       </aside>
       <main>
-        <header>
-          <p className="source">AdventureWorksDW2022 · Reseller sales</p>
+        <header className="view-header">
           <h1>{active.title}</h1>
         </header>
         {active.route === "trends" && <DealerPeriodTrends key={hash} useApi={useApi} initialDealerId={dealerId} />}

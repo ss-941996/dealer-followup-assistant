@@ -17,7 +17,7 @@ from backend.monthly_profit import monthly_profit, monthly_profit_draft, monthly
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
-app = FastAPI(title="Monthly Gross Profit Review")
+app = FastAPI(title="Dealer Profit Review")
 
 app.get("/api/monthly-profit/periods")(monthly_profit_periods)
 app.get("/api/monthly-profit")(monthly_profit)
