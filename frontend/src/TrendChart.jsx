@@ -1,16 +1,18 @@
 import React, { useEffect, useRef, useState } from "react";
 
-const plot = { left: 44, right: 16, top: 16, bottom: 34, height: 224 };
+const plot = { left: 62, right: 20, top: 16, bottom: 34, height: 224 };
 const alertColor = "#ab3d2c";
 const months = new Intl.DateTimeFormat("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
 const monthLabel = (date) => months.format(new Date(date + "T00:00:00Z"));
 
-export default function TrendChart({ points, series, unit, markAlerts = false, monthly = false }) {
+export default function TrendChart({ points, series, unit, markAlerts = false, monthly = false,
+  periodLabel, formatValue, formatAxis }) {
   const canvas = useRef(null);
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState(null);
   const index = Math.min(points.length - 1, active ?? points.length - 1);
   const selected = points[index];
+  const labelForPoint = periodLabel ?? (monthly ? monthLabel : (date) => date);
 
   useEffect(() => {
     const element = canvas.current;
@@ -31,27 +33,32 @@ export default function TrendChart({ points, series, unit, markAlerts = false, m
     const bottom = plot.height - plot.bottom;
     const plotWidth = width - plot.left - plot.right;
     const x = (n) => plot.left + (points.length === 1 ? plotWidth / 2 : n * plotWidth / (points.length - 1));
-    const peak = Math.max(0, ...points.flatMap((point) => series.map(({ key }) => point[key] ?? 0)));
-    const step = Math.max(1, Math.ceil(peak / 4));
-    const y = (value) => bottom - value * (bottom - plot.top) / (step * 4);
+    const values = points.flatMap((point) => series.map(({ key }) => point[key] ?? 0));
+    const low = Math.min(0, ...values);
+    const high = Math.max(0, ...values);
+    const step = Math.max(1, Math.ceil((high - low) / 4));
+    const minimum = Math.floor(low / step) * step;
+    const maximum = Math.max(step, Math.ceil(high / step) * step);
+    const y = (value) => bottom - (value - minimum) * (bottom - plot.top) / (maximum - minimum);
 
-    for (let tick = 0; tick <= 4; tick++) {
-      const height = y(tick * step);
-      context.strokeStyle = "#dbe6e1";
+    for (let tick = minimum; tick <= maximum; tick += step) {
+      const height = y(tick);
+      context.strokeStyle = tick === 0 ? "#91aaa2" : "#dbe6e1";
       context.beginPath();
       context.moveTo(plot.left, height);
       context.lineTo(width - plot.right, height);
       context.stroke();
       context.fillStyle = "#4b6262";
       context.textAlign = "right";
-      context.fillText(String(tick * step), plot.left - 9, height + 4);
+      context.fillText(formatAxis ? formatAxis(tick) : String(tick), plot.left - 9, height + 4);
     }
 
     const tickCount = Math.min(points.length, Math.max(2, Math.floor(width / 105)));
     for (let tick = 0; tick < tickCount; tick++) {
       const pointIndex = Math.round(tick * (points.length - 1) / Math.max(1, tickCount - 1));
       context.textAlign = tick === 0 ? "left" : tick === tickCount - 1 ? "right" : "center";
-      context.fillText(monthLabel(points[pointIndex].date), x(pointIndex), bottom + 21);
+      context.fillText(periodLabel ? periodLabel(points[pointIndex].date) : monthLabel(points[pointIndex].date),
+        x(pointIndex), bottom + 21);
     }
 
     for (const { key, color, dashed } of series) {
@@ -99,7 +106,7 @@ export default function TrendChart({ points, series, unit, markAlerts = false, m
     context.moveTo(x(index), plot.top);
     context.lineTo(x(index), bottom);
     context.stroke();
-  }, [width, points, series, index, markAlerts]);
+  }, [width, points, series, index, markAlerts, periodLabel, formatAxis]);
 
   return (
     <figure className="trend-chart">
@@ -116,15 +123,15 @@ export default function TrendChart({ points, series, unit, markAlerts = false, m
       }} />
       <figcaption className="chart-reading">
         <label>
-          {monthly ? "Inspect month" : "Inspect date"}
+          {periodLabel ? "Inspect period" : monthly ? "Inspect month" : "Inspect date"}
           <input type="range" min="0" max={points.length - 1} value={index}
-            aria-valuetext={monthly ? monthLabel(selected.date) : selected.date}
+            aria-valuetext={labelForPoint(selected.date)}
             onChange={(event) => setActive(Number(event.target.value))} />
         </label>
-        <p><strong>{monthly ? monthLabel(selected.date) : selected.date}</strong>{" · "}
+        <p><strong>{labelForPoint(selected.date)}</strong>{" · "}
           {series.map(({ key, label }) => selected[key] == null
             ? `${label}: unavailable`
-            : `${label}: ${selected[key]} ${unit}`).join(" · ")}
+            : `${label}: ${formatValue ? formatValue(selected[key]) : `${selected[key]} ${unit}`}`).join(" · ")}
           {markAlerts && selected.became_overdue && " · New follow-up alert"}
         </p>
       </figcaption>

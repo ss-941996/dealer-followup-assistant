@@ -1,142 +1,137 @@
-# Monthly Gross Profit Review
+# Dealer Finance Dashboard
 
-A Finance reviewer can compare monthly dealer gross profit with the same month
-last year, trace the difference to supporting orders, and approve commentary
-for their report. The app runs on the bundled AdventureWorks sample data.
+A local Finance demo for comparing dealer gross profit, tracing movements to
+recorded orders, and preparing commentary for human review. The app uses a
+bundled, read-only snapshot of Microsoft's AdventureWorksDW2022 sample data.
 
-## Monthly review
+## Run locally
 
-1. Pick a currency and reporting month. The app defaults to EUR and the latest
-   eligible month. A comparison needs recorded orders in both months, and the
-   first and last months in the snapshot are excluded to avoid partial periods.
-2. Compare the two gross profit totals and open a dealer's orders. The dealer
-   changes sum to the overall change. Amounts use the recorded order currency
-   and include all territories.
-3. Generate a commentary draft from the calculated totals and largest dealer
-   movements, or write your own. With no OpenAI key, the monthly review uses
-   a template filled with calculated figures. The data shows which dealers contributed to
-   a change. It does not establish a cause or include a budget comparison.
-4. Check the draft against the figures, edit it and approve it before copying.
-   The figures, order evidence and manual editor work without an OpenAI key.
-
-For a demo, start with **EUR, October 2013**. Gross profit moves from
-EUR 1,212.6964 in October 2012 to EUR -3,350.8861 in October 2013.
-Open a dealer row, check its contribution against the underlying orders,
-and review the commentary. Use the **Follow-up queue** to show how the same
-data supports a Commercial decision.
-
-## Dealer follow-up queue
-
-The follow-up queue asks which dealers have gone quiet and are worth contacting.
-The bundled SQLite database comes from these AdventureWorks source reports:
-
-- `sql/01_dealer_activity_check.sql` compares USD-only and all-currency orders
-  for Finished Parts Shop and returns the order numbers as evidence.
-- `sql/02_dealer_reorder_cadence.sql` calculates the snapshot, dealer statuses
-  and reorder gaps.
-
-Open **Follow-up queue** and choose **Open Finished Parts Shop**, then **Show orders
-across currencies**. Open any dealer to see its order activity by
-currency and territory. Overdue dealers and dealers with no observed orders
-also show possible matches based on shared contact details.
-
-### Dealer follow-up workflow
-
-```mermaid
-flowchart TD
-    A["AdventureWorks<br/>Dealer records + order history"] --> B["Find dealers who missed their usual reorder window"]
-    B --> C{"Does the same dealer ID<br/>have newer orders in any currency or territory?"}
-    C -->|Yes| D["Still active<br/>Show the orders and where they appeared"]
-    C -->|No| E{"Does another dealer record share<br/>a phone number or address?"}
-    E -->|Possible match| F["Possible account change<br/>Show both records for a human to confirm"]
-    E -->|No match found| G["No recent orders found<br/>Prioritize follow-up by days overdue"]
-    D --> H["AI drafts a summary based on the evidence"]
-    F --> H
-    G --> H
-    H --> I["Sales manager reviews the evidence<br/>and records an outcome"]
-```
-
-In the app, SQL checks all currencies and territories before applying the
-reorder threshold. In the example report, the join is
-`FactResellerSales.ResellerKey = DimReseller.ResellerKey`. The cadence SQL
-groups sales by `ResellerKey` and left joins those aggregates to `DimReseller`
-so dealers with no orders still appear. The evidence report joins
-`DimCurrency` and `DimSalesTerritory` on their respective dimension keys to
-show where the orders appeared. A self-join on distinct reseller records
-checks normalized phone numbers and addresses. A shared value gives Sales a
-lead to verify before confirming an account change.
-
-## Dealer trends
-
-Open the second dashboard view or choose **View dealer trends** from a queue
-entry. The order chart counts distinct order numbers per month, adds zero-order
-months, and lets you filter the chart and order list by currency. The cadence
-chart always uses all currencies. It runs the queue rule for each historical
-day and marks when the dealer first crosses the threshold for each overdue spell.
-
-The gross profit ranking compares the latest 90 calendar days with 90 days
-ending on the equivalent date last year. It groups orders by their recorded
-currency. The exporter computes sales less product cost in source USD, then
-divides each order's profit by its currency's end-of-day rate on the order date,
-following the [AdventureWorks conversion example](https://learn.microsoft.com/en-us/analysis-services/tabular-models/calculation-groups#dynamic-format-strings).
-The SQLite snapshot uses the sample's rates and stores amounts to four decimal
-places. Each currency reconciles separately. The sum of the dealer changes
-equals the difference between the two period totals. The chart shows the six
-largest movements by absolute size, with declines to the left of zero.
-
-### Generate a follow-up draft
-
-Put `OPENAI_API_KEY=your_key` in the root `.env` and restart FastAPI.
-`OPENAI_MODEL` is optional and defaults to `gpt-5.4-mini`. Git ignores the
-root `.env`. The API reads evidence from SQLite and sends the selected
-dealer's figures, possible match indicators and any verified reviewer notes
-when you click **Generate draft**. Raw phone and address fields stay in SQL
-Server. Review the draft against the evidence, edit the summary as needed, and
-record an outcome. The outcome is stored in this browser for the dealer and
-snapshot date.
-
-## Launch with Docker
-
-Run this from the project root with Docker Desktop in Linux container mode:
+From the repository root, with Docker Desktop running in Linux container mode:
 
 ```powershell
 docker compose up --build -d
 ```
 
 Open [the dashboard](http://127.0.0.1:8000) or
-[the API docs](http://127.0.0.1:8000/docs). The image includes React, FastAPI
-and a read-only SQLite copy of the selected AdventureWorks data. The queue
-and evidence work immediately. To enable live drafts, add
-`OPENAI_API_KEY=your_key` to an optional root `.env` and rerun
-`docker compose up -d`. Docker supplies the key at runtime.
+[the API docs](http://127.0.0.1:8000/docs). The dashboard opens directly on
+**Dealer Trends**. The sidebar lists **Dealer Trends**, **Gross Profit Review**,
+and **Dealer Library** in that order. All three tabs work without an OpenAI key.
 
-Use `docker compose logs app` to see startup errors, and
+Use `docker compose logs app` to see startup errors and
 `docker compose down` to stop the app.
 
-## Deploy on Railway
+## Dealer Trends
 
-Connect the GitHub repository as a Railway service. Railway uses the root
-`Dockerfile`, and the app listens on the port Railway supplies. Generate a
-public domain in the service's networking settings. The public demo works
-with the bundled data and the template draft without uploading a local `.env`.
+- **Overall trends:** Choose **Monthly** or **Yearly**, a recorded currency,
+  and a reporting period. Compare it with the same period last year, the
+  previous period, or a specific earlier period. The default is **EUR,
+  October 2013 vs October 2012**. The overview shows gross profit and order
+  counts for both periods, plus the gross profit change. Separate pies show
+  shares of positive dealer profit and shares of dealer losses for the
+  reporting period. A period at the edge of the snapshot may be incomplete.
+- **Dealer contributions:** The table follows the Overall currency and time
+  period by default. Its own filters let you choose another currency or use
+  **Monthly**, **Yearly**, or **All recorded history**. For month and year
+  comparisons, the change is reporting-period gross profit minus comparison-period
+  gross profit. The dealer rows reconcile to the total for that table's
+  selection. All recorded history shows cumulative gross profit and distinct
+  order counts by dealer in the selected currency without a comparison.
+  Sort by dealer name, most orders, highest gross profit, or largest change
+  when a comparison is available.
+- **Dealer history:** Select a dealer in the contribution table or search
+  directly in the history section. The line charts start with yearly data and
+  also support monthly detail. Order volume counts distinct orders across all
+  recorded currencies. Gross profit uses one of that dealer's recorded
+  currencies. The Overall filters do not limit this history.
 
-## Demo data
+## Gross Profit Review
 
-`data/dealer-demo.sqlite3` holds dealer names and IDs, dated order records with
-currency and territory, gross profit in the order currency, and the IDs and
-flags for possible account matches. Profit is stored as integer ten-thousandths
-of the currency unit. The snapshot contains no raw phone numbers or street addresses.
+1. **Pick the dealer and reporting period.** Search for a dealer or choose
+   **Review dealer** from its library profile. A direct link loads that dealer
+   immediately. The review defaults to **All recorded history** and one of the
+   dealer's recorded currencies, preferring EUR when available. Choose a year,
+   quarter, or month to narrow the review.
+2. **Check the figures and supporting orders.** The gross profit and order
+   count at the top use the selected currency. The all-history order table
+   shows every recorded order for the dealer, labeled by currency. Narrowing
+   the period limits the table to the selected currency and period. A prior-year
+   comparison appears when both periods fit inside the snapshot coverage.
+3. **Generate or write commentary.** Generate a draft from the selected dealer's
+   figures and dates, or write your own. With an OpenAI key, FastAPI uses the
+   Responses API to request structured commentary and any question to verify.
+   Without a key, the app fills a template with the calculated figures. If an
+   AI request fails, the order evidence and manual editor remain available.
+4. **Review and copy.** Check the text against the figures, edit it and approve
+   it before copying. Editing or changing the dealer, currency, or reporting
+   period clears approval.
 
-The source is Microsoft's AdventureWorksDW2022 sample. The archived reports in
-`sql/` can be used to compare results with SQL Server. The app runs
-`sql/dealer_queue.sqlite.sql` against the bundled snapshot. The sample data
-license is included in [the AdventureWorks license notice](data/ADVENTUREWORKS-LICENSE.txt).
+### Enable OpenAI drafts
+
+Create a root `.env` with your own API key. To use GPT-6 Luna, set:
+
+```dotenv
+OPENAI_API_KEY=your_openai_api_key_here
+OPENAI_MODEL=gpt-6-luna
+```
+
+Git ignores the root `.env`. Docker Compose passes its settings at runtime.
+After adding or changing the variables, recreate the app container:
+
+```powershell
+docker compose up -d --force-recreate
+```
+
+`OPENAI_MODEL` is optional. The code falls back to `gpt-5.4-mini` when it is
+unset. Set it explicitly to a model available to your API project. The review
+sends the dealer name, currency, date range, calculated gross profit and order
+counts, plus comparison figures when available. It does not send the full
+order table or contact details.
+
+## Dealer Library
+
+The library opens on a vertical **A-Z index**. Expand a letter to see all
+dealers whose names start with it, then expand a dealer for its account code,
+last order, recorded currencies, full order list, and possible account matches.
+Search across names, IDs, and account codes, or filter by recorded currency.
+**Review dealer** and **View trends** both carry the selected dealer into the
+next tab.
+
+## Demo walkthrough
+
+1. Start on **Dealer Trends** with the default EUR comparison. Gross profit was
+   EUR 1,212.6964 in October 2012 and EUR -3,350.8861 in October 2013, a decline
+   of EUR 4,563.5825. Recorded orders rose from 2 to 15.
+2. Use **Dealer contributions** to see how individual dealers add up to that
+   movement. Switch **Time period** to **All recorded history** to see
+   cumulative contributions in the selected currency.
+3. In **Dealer Library**, search for **Action Bicycle Specialists** (dealer
+   448) and choose **Review dealer**. The review opens with its four GBP
+   orders. Narrow the reporting period, check the evidence, and draft, edit,
+   approve, and copy the commentary.
+
+## Data and calculations
+
+The bundled database covers orders from **December 29, 2010 to November 29,
+2013**. The snapshot contains 701 dealer records and 3,796 order records.
+
+| SQLite table | Data |
+| --- | --- |
+| `dealers` | Dealer ID, account code, and name |
+| `orders` | Dealer ID, order number, date, currency, territory, and gross profit |
+| `account_matches` | Dealer IDs and shared phone or address flags for possible matches |
+
+Gross profit is stored as integer ten-thousandths of a currency unit. The app
+sums and compares amounts within the recorded currency. It does not convert
+currencies at runtime or combine different currencies into one profit total.
+The snapshot supports gross profit, order counts, and comparisons. It does
+not provide sales revenue, quantities ordered, budget figures, raw phone
+numbers, or street addresses. A possible account match needs human verification.
 
 ### Rebuild the snapshot
 
-This is only needed when refreshing the demo data. Restore AdventureWorksDW2022
-in SQL Server, then run the following from the project root using Windows Python,
-an installed Microsoft ODBC driver, and an account with read access.
+The bundled data is enough to run the app. To rebuild it, restore
+AdventureWorksDW2022 in SQL Server and use Windows Python, a Microsoft ODBC
+driver, and an account with read access:
 
 ```powershell
 python -m pip install "pyodbc>=5.2,<6"
@@ -144,23 +139,27 @@ python scripts/export_dealer_demo.py --server 'localhost\MSSQLSERVER01'
 docker compose up --build -d
 ```
 
-The exporter groups product lines by dealer, order date, order number, currency
-and territory before loading SQLite. It compares contact details in SQL Server
-and exports the match flags and dealer IDs. The backup remains a local source file.
+The exporter groups source product lines by dealer, date, order, currency, and
+territory. It calculates gross profit in the recorded order currency using the
+sample's order-date rates and exports only match flags and dealer IDs for
+contact comparisons. See the [AdventureWorks license](data/ADVENTUREWORKS-LICENSE.txt).
 
 ## Project layout
 
 | Path | Purpose |
 | --- | --- |
-| `data/dealer-demo.sqlite3` | Read-only dealer snapshot shipped with the app |
-| `scripts/export_dealer_demo.py` | One-time export from the restored sample |
-| `sql/` | SQLite cadence query and SQL Server comparison reports |
-| `backend/` | FastAPI routes and OpenAI draft generation |
-| `frontend/` | React dealer queue and review screen |
-| `Dockerfile` and `compose.yaml` | Image build and local launch |
+| `frontend/src/` | React sidebar, trends and charts, review editor, and dealer library |
+| `backend/dealer_analytics.py` | Dealer profiles, library, and period contribution rollups |
+| `backend/dealer_review.py` | Dealer evidence, reporting-period comparisons, and draft requests |
+| `backend/dealer_draft.py` | Shared OpenAI Responses API integration |
+| `data/dealer-demo.sqlite3` | Read-only demo snapshot |
+| `scripts/export_dealer_demo.py` | Rebuilds the snapshot from SQL Server |
+| `sql/` | Source reports and earlier follow-up queries. The earlier follow-up API remains available in the API docs. |
+| `Dockerfile` and `compose.yaml` | Container build and local launch |
 
-## Next steps
+## Deploy on Railway
 
-- Add a shared as-of date to replay orders across the queue and the trends view.
-- Test held-back cases covering currency changes, possible account changes, and dealers who stop ordering.
-- Measure draft factual accuracy and time to an acceptable follow-up note.
+Connect the GitHub repository as a Railway service. It can build from the root
+`Dockerfile`, and the app listens on the port Railway supplies. Generate a
+public domain in the service's networking settings. The public demo can use
+the bundled data and template drafting without uploading your local `.env`.
