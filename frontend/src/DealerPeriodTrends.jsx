@@ -1,19 +1,15 @@
 import React, { useRef, useState } from "react";
 import DealerPicker from "./DealerPicker.jsx";
+import formatMoney from "./formatMoney.js";
 import TrendChart from "./TrendChart.jsx";
 
 const periodMonths = { month: 1, year: 12 };
 const colors = ["#245c53", "#377aa4", "#8261aa", "#bd8139", "#647963", "#a0aaa6"];
-const profitSeries = [{ key: "profit", label: "Gross profit", color: "#245c53" }];
+const profitSeries = [{ key: "profit", label: "Order margin", color: "#245c53" }];
 const orderSeries = [{ key: "orders", label: "Orders", color: "#377aa4" }];
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 const monthFormat = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" });
 const shortMonth = new Intl.DateTimeFormat("en", { month: "short", year: "2-digit", timeZone: "UTC" });
-const amount = new Intl.NumberFormat("en", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
-
-function formatMoney(units, currency) {
-  return (units < 0 ? "-" : "") + currency + "\u00a0" + amount.format(Math.abs(units) / 10000);
-}
 
 function periodStart(date, grain) {
   const [year, month] = date.split("-");
@@ -131,7 +127,7 @@ function DealerHistory({ useApi, dealerId }) {
             <option value="month">Monthly</option>
           </select>
         </label>
-        <label>Gross profit currency
+        <label>Chart currency
           <select value={currency} onChange={(event) => setProfitCurrency(event.target.value)}>
             {currencies.map((code) => <option key={code}>{code}</option>)}
           </select>
@@ -143,7 +139,7 @@ function DealerHistory({ useApi, dealerId }) {
           <TrendChart key={grain + "/orders"} points={points} series={orderSeries} periodLabel={axisLabel} unit="recorded" />
         </section>
         <section>
-          <h3>Gross profit · {money(totalProfit)} total</h3>
+          <h3>Total order margin · {money(totalProfit)}</h3>
           <TrendChart key={grain + "/" + currency} points={points} series={profitSeries} periodLabel={axisLabel}
             formatValue={(value) => money(Math.round(value * 10000))} formatAxis={(value) => compact.format(value)} />
         </section>
@@ -151,7 +147,7 @@ function DealerHistory({ useApi, dealerId }) {
       <details>
         <summary>View period figures</summary>
         <div className="table-scroll"><table>
-          <thead><tr><th>Period</th><th>Orders (all currencies)</th><th>Gross profit ({currency})</th></tr></thead>
+          <thead><tr><th>Period</th><th>Orders (all currencies)</th><th>Order margin ({currency})</th></tr></thead>
           <tbody>{[...points].reverse().map((point) => (
             <tr key={point.date}><th scope="row">{label(point.date)}</th><td>{point.orders}</td>
               <td>{money(byPeriod.get(point.date)?.profit ?? 0)}</td></tr>
@@ -224,16 +220,16 @@ function DealerContributions({ useApi, overall, currencies, dealerId, onInspectD
         <label>Sort by
           <select value={effectiveSort} onChange={(event) => update({ sort: event.target.value })}>
             <option value="name">Dealer name</option><option value="orders">Most orders</option>
-            <option value="profit">Highest gross profit</option>
-            <option value="change" disabled={!prior}>Largest change</option>
+            <option value="profit">Highest order margin</option>
+            <option value="change" disabled={!prior}>Largest margin change</option>
           </select>
         </label>
       </div>
       {!data ? <p role={error ? "alert" : "status"}>{error ?? "Loading contributions…"}</p> : sorted.length ? (
         <div className="table-scroll"><table>
           <thead><tr><th>Dealer</th><th>Orders</th>
-            <th>{scope === "all" ? "Gross profit · all history" : periodLabel(period, grain)}</th>
-            {prior && <><th>{periodLabel(prior, grain)}</th><th>Change</th></>}
+            <th>{scope === "all" ? "Order margin · all history" : periodLabel(period, grain)}</th>
+            {prior && <><th>{periodLabel(prior, grain)}</th><th>Margin change</th></>}
           </tr></thead>
           <tbody>{sorted.map((row) => (
             <tr key={row.id}><th scope="row"><button className="table-link" type="button"
@@ -292,7 +288,6 @@ function OverallTrends({ useApi, dealerId, onInspectDealer }) {
   const comparable = prior >= first;
   const { contributions, totals } = contributionTotals(data.rows, currency, period, comparable ? prior : null);
   const money = (units) => formatMoney(units, currency);
-  const grossResult = (units) => money(Math.abs(units)) + (units < 0 ? " gross loss" : " gross profit");
 
   return (
     <>
@@ -329,15 +324,16 @@ function OverallTrends({ useApi, dealerId, onInspectDealer }) {
       {(period === last || period === first || prior === first) && (
         <p role="status">A period at the edge of this snapshot may be incomplete ({data.coverage.first_order} to {data.coverage.last_order}).</p>
       )}
+        <p>Order margin is what AdventureWorks sold the goods for minus its recorded product cost.</p>
         <dl className="profile-facts trend-scope">
-          <div><dt>{label(period)}</dt><dd>{grossResult(totals.current)} · {totals.orders} orders</dd></div>
+          <div><dt>{label(period)}</dt><dd>{money(totals.current)} · {totals.orders} orders</dd></div>
           {comparable ?
-            <div><dt>{label(prior)}</dt><dd>{grossResult(totals.prior)} · {totals.priorOrders} orders</dd></div>
+            <div><dt>{label(prior)}</dt><dd>{money(totals.prior)} · {totals.priorOrders} orders</dd></div>
             : <div><dt>Comparison</dt><dd>No prior period in the snapshot</dd></div>}
         </dl>
         <div className="details">
-          <ContributionPie title="Positive dealer profit" rows={contributions} money={money} />
-          <ContributionPie title="Dealer losses" rows={contributions} negative money={money} />
+          <ContributionPie title="Dealers with positive margins" rows={contributions} money={money} />
+          <ContributionPie title="Dealers with negative margins" rows={contributions} negative money={money} />
         </div>
       </section>
       <DealerContributions useApi={useApi} overall={{ data, grain, currency, period, prior: comparable ? prior : null }}
@@ -366,7 +362,7 @@ export default function DealerPeriodTrends({ useApi, initialDealerId }) {
         {libraryError && <p role="alert">{libraryError}</p>}
         {library && <DealerPicker dealers={dealers} dealerID={dealerId} onSelectDealer={setDealerId} />}
         {dealerId ? <DealerHistory key={dealerId} useApi={useApi} dealerId={dealerId} />
-          : <p>Choose a dealer to see its recorded orders by year and gross profit in its own currency.</p>}
+          : <p>Choose a dealer to see its orders by year and order margin in its recorded currency.</p>}
       </section>
     </div>
   );

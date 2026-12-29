@@ -34,7 +34,7 @@ function useApi(path) {
 
 const views = [
   { route: "trends", title: "Dealer Trends" },
-  { route: "review", title: "Gross Profit Review" },
+  { route: "review", title: "Order Review" },
   { route: "library", title: "Dealer Library" },
 ];
 

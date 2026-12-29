@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import DealerOrders from "./DealerOrders.jsx";
 import DealerPicker from "./DealerPicker.jsx";
+import formatMoney from "./formatMoney.js";
 
 function monthLabel(month) {
   return new Intl.DateTimeFormat("en", {
@@ -101,29 +102,27 @@ function ReviewFigures({ useApi, dealer, currency, period }) {
   const query = new URLSearchParams({ currency, period });
   const { data, error } = useApi("/api/dealer-review/" + dealer.id + "?" + query);
   if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p role="status">Loading gross profit and orders…</p>;
+  if (!data) return <p role="status">Loading order figures…</p>;
 
-  const money = (units) => (units < 0 ? "-" : "") + currency + " " +
-    new Intl.NumberFormat("en", { minimumFractionDigits: 4, maximumFractionDigits: 4 })
-      .format(Math.abs(units) / 10000);
+  const money = (units) => formatMoney(units, currency);
 
   return (
     <>
       <section className="panel" aria-labelledby="profit-reconcile">
-        <h2 id="profit-reconcile">2. Review gross profit and orders</h2>
+        <h2 id="profit-reconcile">2. Review order figures</h2>
         <p>{data.start} to {data.end} · {currency}{data.partial && " · Partial period in this snapshot"}</p>
         <dl className="profile-facts">
-          <div><dt>Gross profit</dt><dd>{money(data.current.profit)}</dd></div>
+          <div><dt>Order margin</dt><dd>{money(data.current.profit)}</dd></div>
           <div><dt>Recorded orders</dt><dd>{data.current.order_count}</dd></div>
           {data.prior && <>
-            <div><dt>{periodLabel(data.prior.period)} gross profit</dt><dd>{money(data.prior.profit)}</dd></div>
-            <div><dt>Change from prior year</dt><dd>{money(data.current.profit - data.prior.profit)}</dd></div>
+            <div><dt>Order margin · {periodLabel(data.prior.period)}</dt><dd>{money(data.prior.profit)}</dd></div>
+            <div><dt>Margin change from prior year</dt><dd>{money(data.current.profit - data.prior.profit)}</dd></div>
           </>}
         </dl>
         {period !== "all" && !data.prior && <p className="coverage">A full prior-year comparison is unavailable for this selection.</p>}
         <h3>{period === "all" ? "All recorded orders" : "Orders in " + periodLabel(period)}</h3>
         {period === "all" && dealer.currencies.length > 1 && (
-          <p>All currencies are listed below. Gross profit above totals only {currency}.</p>
+          <p>The table includes all recorded currencies. The figures above use {currency} only.</p>
         )}
         <DealerOrders orders={data.orders} />
       </section>

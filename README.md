@@ -1,7 +1,7 @@
 # Dealer Profit Review
 
-A local Finance demo for comparing dealer gross profit, tracing movements to
-recorded orders, and preparing commentary for human review. The app uses a
+A local Finance demo for comparing order margins on AdventureWorks sales to
+dealers, tracing movements to orders, and preparing commentary for human review. The app uses a
 bundled, read-only snapshot of Microsoft's AdventureWorksDW2022 sample data.
 
 ## Run locally
@@ -14,7 +14,7 @@ docker compose up --build -d
 
 Open [the platform](http://127.0.0.1:8000) or
 [the API docs](http://127.0.0.1:8000/docs). The platform opens directly on
-**Dealer Trends**. The sidebar lists **Dealer Trends**, **Gross Profit Review**,
+**Dealer Trends**. The sidebar lists **Dealer Trends**, **Order Review**,
 and **Dealer Library** in that order. All three tabs work without an OpenAI key.
 
 Use `docker compose logs app` to see startup errors and
@@ -25,9 +25,9 @@ Use `docker compose logs app` to see startup errors and
 - **Overall trends:** Choose **Monthly** or **Yearly**, a recorded currency,
   and a reporting period. Compare it with the same period last year, the
   previous period, or a specific earlier period. The default is **EUR,
-  October 2013 vs October 2012**. The overview shows gross profit and order
-  counts for both periods side by side. Separate pies show
-  shares of positive dealer profit and shares of dealer losses for the
+  October 2013 vs October 2012**. The overview shows order margin
+  and order counts for both periods side by side. Separate pies break down
+  amounts above and below product cost for the
   reporting period. A period at the edge of the snapshot may be incomplete.
 - **Dealer contributions:** The table follows the Overall currency and time
   period by default. Its own filters let you choose another currency or use
@@ -36,7 +36,7 @@ Use `docker compose logs app` to see startup errors and
   gross profit. The dealer rows reconcile to the total for that table's
   selection. All recorded history shows cumulative gross profit and distinct
   order counts by dealer in the selected currency without a comparison.
-  Sort by dealer name, most orders, highest gross profit, or largest change
+  Sort by dealer name, most orders, highest order margin, or largest margin change
   when a comparison is available.
 - **Dealer history:** Select a dealer in the contribution table or search
   directly in the history section. The line charts start with yearly data and
@@ -44,7 +44,7 @@ Use `docker compose logs app` to see startup errors and
   recorded currencies. Gross profit uses one of that dealer's recorded
   currencies. The Overall filters do not limit this history.
 
-## Gross Profit Review
+## Order Review
 
 1. **Pick the dealer and reporting period.** Search for a dealer or choose
    **Review dealer** from its library profile. A direct link loads that dealer
@@ -98,9 +98,9 @@ next tab.
 
 ## Demo walkthrough
 
-1. Start on **Dealer Trends** with the default EUR comparison. Gross profit was
-   EUR 1,212.6964 in October 2012. October 2013 had a gross loss of
-   EUR 3,350.8861. Recorded orders rose from 2 to 15.
+1. Start on **Dealer Trends** with the default EUR comparison. Sales less
+   product cost totaled EUR 1,212.6964 in October 2012 and EUR -3,350.8861
+   in October 2013. Recorded orders rose from 2 to 15.
 2. Use **Dealer contributions** to see how individual dealers add up to that
    movement. Switch **Time period** to **All recorded history** to see
    cumulative contributions in the selected currency.
@@ -120,7 +120,10 @@ The bundled database covers orders from **December 29, 2010 to November 29,
 | `orders` | Dealer ID, order number, date, currency, territory, and gross profit |
 | `account_matches` | Dealer IDs and shared phone or address flags for possible matches |
 
-Gross profit is stored as integer ten-thousandths of a currency unit. The app
+Order margin is AdventureWorks' recorded sales amount minus its recorded total
+product cost on orders to dealers, shown as a currency amount. It does not
+measure a dealer's own earnings.
+Amounts are stored as integer ten-thousandths of a currency unit. The app
 sums and compares amounts within the recorded currency. It does not convert
 currencies at runtime or combine different currencies into one profit total.
 The snapshot supports gross profit, order counts, and comparisons. It does
