@@ -293,7 +293,6 @@ function OverallTrends({ useApi, dealerId, onInspectDealer }) {
   const { contributions, totals } = contributionTotals(data.rows, currency, period, comparable ? prior : null);
   const money = (units) => formatMoney(units, currency);
   const grossResult = (units) => money(Math.abs(units)) + (units < 0 ? " gross loss" : " gross profit");
-  const profitChange = totals.current - totals.prior;
 
   return (
     <>
@@ -332,10 +331,9 @@ function OverallTrends({ useApi, dealerId, onInspectDealer }) {
       )}
         <dl className="profile-facts trend-scope">
           <div><dt>{label(period)}</dt><dd>{grossResult(totals.current)} · {totals.orders} orders</dd></div>
-          {comparable ? <>
+          {comparable ?
             <div><dt>{label(prior)}</dt><dd>{grossResult(totals.prior)} · {totals.priorOrders} orders</dd></div>
-            <div><dt>Difference vs. comparison period</dt><dd>{money(profitChange)}</dd></div>
-          </> : <div><dt>Comparison</dt><dd>No prior period in the snapshot</dd></div>}
+            : <div><dt>Comparison</dt><dd>No prior period in the snapshot</dd></div>}
         </dl>
         <div className="details">
           <ContributionPie title="Positive dealer profit" rows={contributions} money={money} />

@@ -26,7 +26,7 @@ Use `docker compose logs app` to see startup errors and
   and a reporting period. Compare it with the same period last year, the
   previous period, or a specific earlier period. The default is **EUR,
   October 2013 vs October 2012**. The overview shows gross profit and order
-  counts for both periods, plus the gross profit change. Separate pies show
+  counts for both periods side by side. Separate pies show
   shares of positive dealer profit and shares of dealer losses for the
   reporting period. A period at the edge of the snapshot may be incomplete.
 - **Dealer contributions:** The table follows the Overall currency and time
@@ -99,8 +99,8 @@ next tab.
 ## Demo walkthrough
 
 1. Start on **Dealer Trends** with the default EUR comparison. Gross profit was
-   EUR 1,212.6964 in October 2012 and EUR -3,350.8861 in October 2013, a decline
-   of EUR 4,563.5825. Recorded orders rose from 2 to 15.
+   EUR 1,212.6964 in October 2012. October 2013 had a gross loss of
+   EUR 3,350.8861. Recorded orders rose from 2 to 15.
 2. Use **Dealer contributions** to see how individual dealers add up to that
    movement. Switch **Time period** to **All recorded history** to see
    cumulative contributions in the selected currency.
